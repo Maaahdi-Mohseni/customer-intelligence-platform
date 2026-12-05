@@ -48,3 +48,10 @@ categorical_values = {
         'Mailed check']
     }
         
+        
+numerical_values = {
+    "tenure": {"min": 0, "max": 72},
+    "MonthlyCharges": {"min": 18.25, "max": 118.75},
+    "TotalCharges": {"min": 18.8, "max": 8684.8},
+    "SeniorCitizen": {"min": 0, "max": 1}
+}

@@ -1,0 +1,2 @@
+class InvalidCustomerInput(Exception):
+    pass
