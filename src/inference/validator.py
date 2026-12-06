@@ -1,4 +1,6 @@
-from src.features.schema import required_features
+from src.features.schema import (
+    required_features , categorical_values , numerical_values
+    )
 from src.inference.exceptions import InvalidCustomerInput
 
 def validate_customer(customer):
@@ -20,6 +22,35 @@ def validate_customer(customer):
     if extra_features:
         raise InvalidCustomerInput(
             f"Unexpected features: {sorted(extra_features)}"
+        )
+    
+    #Categorical_validation    
+    invalid_values = {}
+    for feature , allowed_values in categorical_values.items() :
+        value = customer[feature]
+        
+        if value not in allowed_values :
+            invalid_values[feature] = value
+            
+    if invalid_values:
+        raise InvalidCustomerInput(
+            f"Invalid categorical values: {invalid_values}"
+        )
+        
+    #Numerical_validation
+    invalid_values = {}
+    for feature , limits in numerical_values.items():
+        value = customer[feature]
+        
+        if not isinstance(value , (int , float)):
+            invalid_values[feature] = value
+            continue
+        if value < limits["min"] or value > limits["max"]:
+            invalid_values[feature] = value
+        
+    if invalid_values:
+        raise InvalidCustomerInput(
+            f"Invalid numerical values: {invalid_values}"
         )
             
     return True

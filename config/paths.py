@@ -9,3 +9,5 @@ raw_data_dir = data_dir / "raw"
 processed_data_dir = data_dir / "processed"
 
 dataset_path = raw_data_dir / "WA_Fn-UseC_-Telco-Customer-Churn-2.csv"
+
+model_path = project_root / "artifacts" / "churn_pipeline.joblib"

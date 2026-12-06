@@ -17,11 +17,11 @@ customer = {
     "Contract": "Month-to-month",
     "PaperlessBilling": "Yes",
     "PaymentMethod": "Electronic check",
-    "tenure": 12,
+    "tenure": 9,
     "MonthlyCharges": 70.5,
     "TotalCharges": 845.5,
     "SeniorCitizen": 0,
     # "CustomFeature": "UnexpectedValue"  # This is an unexpected feature
 }
 
-validate_customer(customer)  # This should raise an InvalidCustomerInput exception due to missing features
+validate_customer(customer)  
