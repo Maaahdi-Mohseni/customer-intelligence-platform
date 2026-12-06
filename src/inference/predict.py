@@ -6,6 +6,6 @@ import pandas as pd
 def predict_customer(customer,pipeline):
     customer_df = pd.DataFrame([customer])
     
-    prediction = pipeline.predict((customer_df))
+    prediction = pipeline.predict(customer_df)
     
     return prediction[0]
