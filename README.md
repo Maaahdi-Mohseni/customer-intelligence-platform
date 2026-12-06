@@ -1,113 +1,192 @@
 # Customer Intelligence Platform
 
-An end-to-end Machine Learning project focused on predicting customer churn in the telecommunications industry.
+An end-to-end customer churn prediction project built with Python and scikit-learn. The project takes customer account and service information, prepares the data, tunes a logistic regression classifier, evaluates its predictions, and saves the trained pipeline for reuse.
 
-## Overview
+> **Project status:** The training and local inference workflow are implemented. The FastAPI service currently exposes a health endpoint; a prediction endpoint is the next API step.
 
-Customer churn is a major challenge for subscription-based businesses. Understanding which customers are likely to leave a service can help businesses make better decisions and develop effective customer retention strategies.
+## What this project does
 
-This project aims to build a machine learning platform that analyzes customer data and predicts the likelihood of customer churn.
+The current workflow is designed around the IBM Telco Customer Churn dataset:
 
-The project is being developed with a focus on **Machine Learning Engineering**, including modular code architecture, model development, API integration, database management, and deployment.
+1. Load the raw CSV and convert `TotalCharges` to a numeric value.
+2. Separate `Churn` as the target and remove `customerID` from the features.
+3. Split the data into stratified training and test sets (80/20, `random_state=42`).
+4. Preprocess the features in a scikit-learn pipeline:
+   - one-hot encode categorical columns;
+   - impute missing numeric values with `0`;
+   - standardize numeric columns.
+5. Train a logistic regression classifier.
+6. Tune `classifier__C` with 5-fold `StratifiedKFold` cross-validation using churn F1-score.
+7. Evaluate the selected model with accuracy, precision, recall, F1-score, and ROC-AUC.
+8. Save the complete preprocessing and model pipeline to `artifacts/churn_pipeline.joblib`.
 
 ## Dataset
 
-The project uses the [IBM Telco Customer Churn Dataset](https://www.kaggle.com/datasets/blastchar/telco-customer-churn).
+This project uses the [IBM Telco Customer Churn dataset](https://www.kaggle.com/datasets/blastchar/telco-customer-churn). A copy is already included at:
 
-The dataset contains customer information such as:
+```text
+data/raw/WA_Fn-UseC_-Telco-Customer-Churn-2.csv
+```
 
-- Customer demographics
-- Account and contract information
-- Internet and phone services
-- Payment methods
-- Monthly and total charges
-- Customer churn status
+The target column is `Churn`, with `Yes` meaning the customer churned and `No` meaning the customer stayed. `customerID` is treated as an identifier and is not used as a model feature.
 
-## Current Progress
+## Quick start
 
-- [x] Exploratory Data Analysis (EDA)
-- [x] Data preprocessing and feature transformation
-- [x] Train-test split and cross-validation
-- [x] Model comparison
-- [x] Logistic Regression model development
-- [x] Hyperparameter tuning with GridSearchCV
-- [x] Modular project structure
-- [ ] Model evaluation and finalization in the modular pipeline
-- [ ] FastAPI backend development
-- [ ] PostgreSQL database integration
-- [ ] Streamlit frontend development
-- [ ] Testing
-- [ ] Dockerization and deployment
+### 1. Clone the repository
 
-## Machine Learning
+```bash
+git clone https://github.com/Maaahdi-Mohseni/customer-intelligence-platform.git
+cd customer-intelligence-platform
+```
 
-The initial model development phase included comparing multiple algorithms:
+### 2. Create an environment and install dependencies
 
-- Logistic Regression
-- Decision Tree
-- Random Forest
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-Logistic Regression was selected based on its performance during cross-validation.
+On Windows PowerShell, activate the environment with:
 
-Model evaluation includes:
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- ROC-AUC
+### 3. Train and save the model
 
-Hyperparameter optimization is performed using GridSearchCV with Stratified K-Fold Cross-Validation.
+Run the command from the repository root:
 
-## Technology Stack
+```bash
+python run_training.py
+```
 
-- Python
-- Pandas
-- NumPy
-- Scikit-learn
-- Matplotlib
-- Seaborn
-- FastAPI (planned)
-- PostgreSQL (planned)
-- Streamlit (planned)
-- Pytest (planned)
-- Docker (planned)
+This creates or replaces:
 
-## Project Structure
+```text
+artifacts/churn_pipeline.joblib
+```
+
+The saved artifact contains both preprocessing and the classifier, so inference uses the same transformations as training.
+
+## Local inference
+
+The inference layer validates the input schema before loading the saved pipeline. It checks that:
+
+- every required feature is present;
+- no unexpected feature is supplied;
+- categorical values belong to the supported values in `src/features/schema.py`;
+- numeric values fall within the configured ranges.
+
+Example:
+
+```python
+from config.paths import model_path
+from src.inference.inference import run_inference
+
+customer = {
+    "gender": "Female",
+    "Partner": "Yes",
+    "Dependents": "No",
+    "PhoneService": "Yes",
+    "MultipleLines": "No",
+    "InternetService": "Fiber optic",
+    "OnlineSecurity": "Yes",
+    "OnlineBackup": "No",
+    "DeviceProtection": "Yes",
+    "TechSupport": "No",
+    "StreamingTV": "Yes",
+    "StreamingMovies": "No",
+    "Contract": "Month-to-month",
+    "PaperlessBilling": "Yes",
+    "PaymentMethod": "Electronic check",
+    "tenure": 9,
+    "MonthlyCharges": 70.5,
+    "TotalCharges": 845.5,
+    "SeniorCitizen": 0,
+}
+
+result = run_inference(customer, model_path)
+print(result)
+# {'prediction': 'Yes' or 'No', 'will_churn': True or False}
+```
+
+The model expects these 19 features: `gender`, `Partner`, `Dependents`, `PhoneService`, `MultipleLines`, `InternetService`, `OnlineSecurity`, `OnlineBackup`, `DeviceProtection`, `TechSupport`, `StreamingTV`, `StreamingMovies`, `Contract`, `PaperlessBilling`, `PaymentMethod`, `tenure`, `MonthlyCharges`, `TotalCharges`, and `SeniorCitizen`.
+
+## API
+
+FastAPI is included in the project dependencies. Start the current API with:
+
+```bash
+uvicorn src.api.main:app --reload
+```
+
+The current route is a simple health check:
+
+```text
+GET /
+```
+
+It returns:
+
+```json
+{"message": "Customer Intelligence Platform API is running."}
+```
+
+When the server is running, FastAPI's interactive documentation is available at `http://127.0.0.1:8000/docs`.
+
+The inference module is ready to support a prediction route; the route itself has not yet been added.
+
+## Project structure
 
 ```text
 customer-intelligence-platform/
-│
+├── artifacts/
+│   └── churn_pipeline.joblib    # Saved preprocessing + model pipeline
+├── config/
+│   └── paths.py                 # Project, dataset, and artifact paths
 ├── data/
-│   ├── raw/
-│   └── processed/
-│
+│   └── raw/                     # Telco churn CSV
 ├── notebooks/
 │   └── 01_data_exploration.ipynb
-│
 ├── src/
-│   ├── data/
-│   │   └── load_data.py
-│   │
-│   ├── features/
-│   │   └── preprocess.py
-│   │
-│   └── models/
-│       ├── train.py
-│       └── tune.py
-│
-├── tests/
-│
-├── main.py
+│   ├── api/                     # FastAPI application
+│   ├── data/                    # Data loading
+│   ├── features/                # Feature schema and preprocessing
+│   ├── inference/               # Validation, prediction, and responses
+│   └── models/                  # Training, tuning, evaluation, persistence
+├── tests/                       # Inference, validation, and path checks
 ├── requirements.txt
-├── .gitignore
-└── README.md
+├── run_training.py              # Training entry point
+├── README.md
+└── .gitignore
 ```
 
-## Project Goal
+## Technology
 
-The ultimate goal is to develop a complete, modular, and maintainable machine learning application that can process customer data, generate churn predictions, and expose those predictions through an interactive application.
+- Python
+- pandas and NumPy
+- scikit-learn
+- FastAPI and Uvicorn
+- Jupyter, Matplotlib, and Seaborn
+- joblib for model persistence
 
----
+## Roadmap
 
-**Status:** Under Development
+- Add a `POST /predict` API endpoint backed by the inference module.
+- Return and persist training metrics and the selected hyperparameters.
+- Add automated pytest coverage for training and evaluation.
+- Add an application interface for submitting customer details and viewing predictions.
+- Add packaging, Docker support, and deployment configuration.
+
+## Contributing
+
+1. Create a feature branch.
+2. Keep reusable logic inside `src/`.
+3. Update the relevant tests and documentation.
+4. Open a pull request with a short description of the change.
+
+## License
+
+No license has been added yet. Add a license file before distributing this project or accepting external contributions.
