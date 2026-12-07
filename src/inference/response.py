@@ -1,5 +1,5 @@
 """
-This module prepare the response of the prediction for UI
+This module prepares the response of the prediction for UI
 """
 
 def build_responce(prediction):
